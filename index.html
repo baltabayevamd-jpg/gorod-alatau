@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Паспорт города Алатау</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Данные на <span id="dataDate">01.06.2026</span></p>
+        <h1>Паспорт города Алатау</h1>
+      </div>
+      <div class="topbar__meta">
+        <span>СНП: <strong id="placeCount">0</strong></span>
+        <span>Фото: <strong id="photoCount">0</strong></span>
+      </div>
+    </header>
+
+    <main>
+      <section class="kpi-grid" aria-label="Ключевые показатели">
+        <article class="kpi">
+          <span>Население</span>
+          <strong id="totalPopulation">0</strong>
+        </article>
+        <article class="kpi">
+          <span>Домохозяйства</span>
+          <strong id="totalHouseholds">0</strong>
+        </article>
+        <article class="kpi">
+          <span>Средняя стоимость дома</span>
+          <strong id="avgHouse">нет данных</strong>
+        </article>
+        <article class="kpi">
+          <span>Средняя стоимость за кв.м</span>
+          <strong id="avgSqm">нет данных</strong>
+        </article>
+        <article class="kpi">
+          <span>Проникновение ШПД</span>
+          <strong id="broadbandPenetration">нет данных</strong>
+        </article>
+      </section>
+
+      <section class="workspace">
+        <aside class="panel">
+          <div class="panel__head">
+            <h2>Населенные пункты</h2>
+            <input id="searchInput" type="search" placeholder="Поиск">
+          </div>
+          <div id="placeList" class="place-list"></div>
+        </aside>
+
+        <section class="detail" aria-live="polite">
+          <div class="detail__head">
+            <div>
+              <p id="selectedDistrict" class="eyebrow">Алматинская область</p>
+              <h2 id="selectedName">Выберите СНП</h2>
+            </div>
+            <button id="clearSearch" class="ghost-button" type="button">Сброс</button>
+          </div>
+
+          <div class="metric-grid">
+            <div><span>Население</span><strong id="dPopulation">0</strong></div>
+            <div><span>Домохозяйства</span><strong id="dHouseholds">0</strong></div>
+            <div><span>Объявления</span><strong id="dAds">0</strong></div>
+            <div><span>ШПД B2C</span><strong id="dBroadband">0</strong></div>
+            <div><span>Средняя стоимость дома</span><strong id="dAvgHouse">нет данных</strong></div>
+            <div><span>Средняя стоимость за кв.м</span><strong id="dAvgSqm">нет данных</strong></div>
+          </div>
+
+          <div class="info-grid">
+            <section>
+              <h3>Телеком</h3>
+              <dl>
+                <div><dt>Фикс. линии B2C</dt><dd id="dFixed">нет данных</dd></div>
+                <div><dt>Платное ТВ</dt><dd id="dTv">нет данных</dd></div>
+                <div><dt>FMS B2C</dt><dd id="dFms">нет данных</dd></div>
+                <div><dt>Лицевые счета</dt><dd id="dAccounts">нет данных</dd></div>
+                <div><dt>Конкуренты</dt><dd id="dCompetitors">нет данных</dd></div>
+              </dl>
+            </section>
+            <section>
+              <h3>Краткая информация</h3>
+              <p id="dComment" class="comment">нет данных</p>
+            </section>
+          </div>
+        </section>
+      </section>
+
+      <section class="table-section">
+        <div class="section-title">
+          <h2>Сводная таблица</h2>
+          <span id="visibleCount">0 строк</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>СНП</th>
+                <th>Население</th>
+                <th>ДХ</th>
+                <th>ШПД</th>
+                <th>Проникновение</th>
+                <th>Средняя стоимость дома</th>
+                <th>Средняя стоимость за кв.м</th>
+                <th>Конкуренты</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="gallery-section">
+        <div class="section-title">
+          <h2>Фото</h2>
+          <select id="galleryFilter" aria-label="Фильтр фото по населенному пункту"></select>
+        </div>
+        <div id="gallery" class="gallery"></div>
+      </section>
+    </main>
+
+    <dialog id="photoDialog">
+      <button id="closeDialog" type="button" class="dialog-close">Закрыть</button>
+      <img id="dialogImage" alt="">
+      <p id="dialogCaption"></p>
+    </dialog>
+
+    <script src="app-data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
