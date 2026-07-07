@@ -25,11 +25,15 @@ async function api(path, options = {}) {
 
 function staticApi(path, options = {}) {
   const localUpdates = JSON.parse(localStorage.getItem("cityPassportUpdates") || "[]");
+  const settlementEdits = JSON.parse(localStorage.getItem("cityPassportSettlementEdits") || "{}");
   const method = options.method || "GET";
   if (method === "GET" && path === "/api/cities") return Promise.resolve(window.STATIC_DATA.cities);
   if (method === "GET" && path === "/api/cities/alatau") {
+    const base = window.STATIC_DATA.payloads.alatau;
+    const settlements = base.settlements.map((item) => ({ ...item, ...(settlementEdits[item.id] || {}) }));
     return Promise.resolve({
-      ...window.STATIC_DATA.payloads.alatau,
+      ...base,
+      settlements,
       updates: localUpdates
     });
   }
@@ -66,6 +70,18 @@ function staticApi(path, options = {}) {
       updated_at: new Date().toISOString()
     } : item);
     localStorage.setItem("cityPassportUpdates", JSON.stringify(next));
+    return Promise.resolve({ ok: true });
+  }
+  if (method === "PUT" && path.startsWith("/api/settlements/")) {
+    const id = Number(path.split("/").pop());
+    const body = JSON.parse(options.body || "{}");
+    settlementEdits[id] = {
+      ...(settlementEdits[id] || {}),
+      comment: body.comment || "",
+      potential: body.potential || "",
+      provider_names: body.provider_names || ""
+    };
+    localStorage.setItem("cityPassportSettlementEdits", JSON.stringify(settlementEdits));
     return Promise.resolve({ ok: true });
   }
   return Promise.reject(new Error("Статическая версия не поддерживает этот запрос"));
@@ -108,6 +124,8 @@ function bindEvents() {
   });
   $("#photoSettlementFilter").addEventListener("input", renderPhotos);
   $("#updateForm").addEventListener("submit", submitUpdate);
+  $("#settlementEditForm").addEventListener("submit", submitSettlementEdit);
+  $("#cancelSettlementEdit").addEventListener("click", closeSettlementEdit);
   $("#resetForm").addEventListener("click", resetForm);
   $("#closeDialog").addEventListener("click", () => $("#photoDialog").close());
 }
@@ -205,10 +223,14 @@ function renderSettlements() {
             <span class="tag">ШПД: ${num(item.broadband_b2c)}</span>
             <span class="tag">Конкуренты: ${item.provider_count || "нет данных"}</span>
           </div>
+          <button class="secondary-button edit-settlement-button" type="button" data-settlement-id="${item.id}">Изменить</button>
         </div>
       </article>
     `;
   }).join("");
+  document.querySelectorAll("[data-settlement-id]").forEach((button) => {
+    button.addEventListener("click", () => openSettlementEdit(Number(button.dataset.settlementId)));
+  });
 }
 
 function renderHousing() {
@@ -354,6 +376,42 @@ async function submitUpdate(event) {
   $("#formStatus").textContent = "Сохранено";
   resetForm(false);
   await loadCity("alatau");
+}
+
+function openSettlementEdit(id) {
+  const settlement = state.settlements.find((item) => item.id === id);
+  if (!settlement) return;
+  $("#settlementEditId").value = settlement.id;
+  $("#settlementEditName").value = settlement.name;
+  $("#settlementEditComment").value = settlement.comment || "";
+  $("#settlementEditPotential").value = settlement.potential || "";
+  $("#settlementEditProviders").value = settlement.provider_names || "";
+  $("#settlementEditForm").hidden = false;
+  $("#settlementEditStatus").textContent = "";
+  location.hash = "add";
+  $("#settlementEditComment").focus();
+}
+
+function closeSettlementEdit() {
+  $("#settlementEditForm").hidden = true;
+  $("#settlementEditStatus").textContent = "";
+}
+
+async function submitSettlementEdit(event) {
+  event.preventDefault();
+  const id = $("#settlementEditId").value;
+  $("#settlementEditStatus").textContent = "Сохраняю...";
+  await api(`/api/settlements/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({
+      comment: $("#settlementEditComment").value,
+      potential: $("#settlementEditPotential").value,
+      provider_names: $("#settlementEditProviders").value
+    })
+  });
+  $("#settlementEditStatus").textContent = "Изменения сохранены";
+  await loadCity("alatau");
+  $("#settlementEditForm").hidden = true;
 }
 
 function resetForm(clearStatus = true) {

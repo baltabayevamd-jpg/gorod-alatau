@@ -408,6 +408,11 @@ dd {
   flex-wrap: wrap;
 }
 
+.edit-settlement-button {
+  margin-top: 14px;
+  width: 100%;
+}
+
 .tag {
   border-radius: 999px;
   padding: 5px 9px;
@@ -521,6 +526,11 @@ th {
   grid-template-columns: repeat(3, 1fr);
   gap: 14px;
   padding: 18px;
+}
+
+.edit-panel {
+  margin-bottom: 16px;
+  border-color: #bfd3d8;
 }
 
 .form-panel .wide {

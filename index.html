@@ -228,9 +228,23 @@
         <div class="section-head">
           <div>
             <p class="eyebrow">Совместное наполнение</p>
-            <h2>Добавить информацию</h2>
+            <h2>Добавить или изменить информацию</h2>
           </div>
         </div>
+
+        <form id="settlementEditForm" class="form-panel edit-panel" hidden>
+          <input type="hidden" id="settlementEditId">
+          <label>Населенный пункт<input id="settlementEditName" readonly></label>
+          <label class="wide">Краткий комментарий<textarea id="settlementEditComment" rows="4"></textarea></label>
+          <label class="wide">Потенциал подключения<textarea id="settlementEditPotential" rows="3"></textarea></label>
+          <label class="wide">Конкуренты и провайдеры<textarea id="settlementEditProviders" rows="3"></textarea></label>
+          <div class="form-actions">
+            <button type="submit">Сохранить изменения</button>
+            <button id="cancelSettlementEdit" type="button" class="secondary-button">Отменить</button>
+            <span id="settlementEditStatus" aria-live="polite"></span>
+          </div>
+        </form>
+
         <form id="updateForm" class="form-panel">
           <input type="hidden" id="editId">
           <label>Город<input id="formCity" name="city" value="Алатау"></label>
