@@ -3,131 +3,275 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Паспорт города Алатау</title>
+    <title>Городской аналитический паспорт</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
     <header class="topbar">
-      <div>
-        <p class="eyebrow">Данные на <span id="dataDate">01.06.2026</span></p>
-        <h1>Паспорт города Алатау</h1>
-      </div>
-      <div class="topbar__meta">
-        <span>СНП: <strong id="placeCount">0</strong></span>
-        <span>Фото: <strong id="photoCount">0</strong></span>
-      </div>
+      <a class="brand" href="#home" aria-label="На главную">
+        <span class="brand-mark">ГАП</span>
+        <span>
+          <strong>Городской аналитический паспорт</strong>
+          <small>Внутренний аналитический инструмент</small>
+        </span>
+      </a>
+      <nav class="topnav" aria-label="Разделы">
+        <a href="#city">Паспорт</a>
+        <a href="#settlements">СНП</a>
+        <a href="#photos">Фото</a>
+        <a href="#add">Добавить</a>
+      </nav>
     </header>
 
     <main>
-      <section class="kpi-grid" aria-label="Ключевые показатели">
-        <article class="kpi">
-          <span>Население</span>
-          <strong id="totalPopulation">0</strong>
-        </article>
-        <article class="kpi">
-          <span>Домохозяйства</span>
-          <strong id="totalHouseholds">0</strong>
-        </article>
-        <article class="kpi">
-          <span>Средняя стоимость дома</span>
-          <strong id="avgHouse">нет данных</strong>
-        </article>
-        <article class="kpi">
-          <span>Средняя стоимость за кв.м</span>
-          <strong id="avgSqm">нет данных</strong>
-        </article>
-        <article class="kpi">
-          <span>Проникновение ШПД</span>
-          <strong id="broadbandPenetration">нет данных</strong>
-        </article>
+      <section id="home" class="home-section">
+        <div class="home-copy">
+          <p class="eyebrow">АО «Казахтелеком»</p>
+          <h1>Городской аналитический паспорт</h1>
+          <p>
+            Рабочий прототип для поиска города, просмотра сводной аналитики,
+            телеком-показателей, фотографий СНП, источников и новых дополнений сотрудников.
+          </p>
+        </div>
+        <div class="search-panel">
+          <label for="citySearch">Поиск города</label>
+          <div class="search-row">
+            <input id="citySearch" type="search" placeholder="Например: Алатау">
+            <button id="openCity" type="button">Открыть паспорт города</button>
+          </div>
+          <div id="cityList" class="city-list" aria-live="polite"></div>
+        </div>
       </section>
 
-      <section class="workspace">
-        <aside class="panel">
-          <div class="panel__head">
-            <h2>Населенные пункты</h2>
-            <input id="searchInput" type="search" placeholder="Поиск">
+      <section id="city" class="section city-section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow" id="dataDate">Данные загружаются</p>
+            <h2 id="cityTitle">Паспорт города</h2>
           </div>
-          <div id="placeList" class="place-list"></div>
-        </aside>
+          <a class="secondary-button" href="#add">Добавить информацию</a>
+        </div>
 
-        <section class="detail" aria-live="polite">
-          <div class="detail__head">
-            <div>
-              <p id="selectedDistrict" class="eyebrow">Алматинская область</p>
-              <h2 id="selectedName">Выберите СНП</h2>
-            </div>
-            <button id="clearSearch" class="ghost-button" type="button">Сброс</button>
-          </div>
+        <div class="kpi-grid">
+          <article>
+            <span>Население</span>
+            <strong id="totalPopulation">0</strong>
+          </article>
+          <article>
+            <span>Домохозяйства</span>
+            <strong id="totalHouseholds">0</strong>
+          </article>
+          <article>
+            <span>СНП</span>
+            <strong id="totalSettlements">0</strong>
+          </article>
+          <article>
+            <span>Фотографии</span>
+            <strong id="totalPhotos">0</strong>
+          </article>
+          <article>
+            <span>Средняя цена дома</span>
+            <strong id="avgHouse">нет данных</strong>
+          </article>
+          <article>
+            <span>Средняя цена кв.м</span>
+            <strong id="avgSqm">нет данных</strong>
+          </article>
+        </div>
 
-          <div class="metric-grid">
-            <div><span>Население</span><strong id="dPopulation">0</strong></div>
-            <div><span>Домохозяйства</span><strong id="dHouseholds">0</strong></div>
-            <div><span>Объявления</span><strong id="dAds">0</strong></div>
-            <div><span>ШПД B2C</span><strong id="dBroadband">0</strong></div>
-            <div><span>Средняя стоимость дома</span><strong id="dAvgHouse">нет данных</strong></div>
-            <div><span>Средняя стоимость за кв.м</span><strong id="dAvgSqm">нет данных</strong></div>
-          </div>
-
-          <div class="info-grid">
-            <section>
-              <h3>Телеком</h3>
-              <dl>
-                <div><dt>Фикс. линии B2C</dt><dd id="dFixed">нет данных</dd></div>
-                <div><dt>Платное ТВ</dt><dd id="dTv">нет данных</dd></div>
-                <div><dt>FMS B2C</dt><dd id="dFms">нет данных</dd></div>
-                <div><dt>Лицевые счета</dt><dd id="dAccounts">нет данных</dd></div>
-                <div><dt>Конкуренты</dt><dd id="dCompetitors">нет данных</dd></div>
-              </dl>
-            </section>
-            <section>
-              <h3>Краткая информация</h3>
-              <p id="dComment" class="comment">нет данных</p>
-            </section>
-          </div>
-        </section>
+        <div class="two-columns">
+          <article class="panel">
+            <h3>Краткая аналитическая справка</h3>
+            <p id="analyticalNote">Данные загружаются.</p>
+          </article>
+          <article class="panel">
+            <h3>Общая информация</h3>
+            <dl class="info-list">
+              <div><dt>Город</dt><dd id="generalName">-</dd></div>
+              <div><dt>Регион</dt><dd id="generalRegion">-</dd></div>
+              <div><dt>Статус</dt><dd id="generalStatus">-</dd></div>
+              <div><dt>Описание</dt><dd id="generalDescription">-</dd></div>
+            </dl>
+          </article>
+        </div>
       </section>
 
-      <section class="table-section">
-        <div class="section-title">
-          <h2>Сводная таблица</h2>
-          <span id="visibleCount">0 строк</span>
+      <section id="settlements" class="section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Населенные пункты</p>
+            <h2>СНП города Алатау</h2>
+          </div>
+          <span id="visibleRows" class="count-badge">0 строк</span>
+        </div>
+
+        <div class="filters">
+          <label>
+            СНП
+            <select id="settlementFilter"></select>
+          </label>
+          <label>
+            Мин. население
+            <input id="populationFilter" type="number" min="0" step="100" placeholder="0">
+          </label>
+          <label>
+            Макс. цена кв.м
+            <input id="priceFilter" type="number" min="0" step="10000" placeholder="Любая">
+          </label>
+          <label class="checkbox-label">
+            <input id="photoFilter" type="checkbox">
+            Только с фото
+          </label>
+          <label>
+            Раздел
+            <select id="sectionFilter">
+              <option value="">Все разделы</option>
+              <option>Жилье</option>
+              <option>Телеком</option>
+              <option>Конкуренты</option>
+              <option>Инфраструктура</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="settlementCards" class="settlement-grid"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Жилье и недвижимость</p>
+            <h2>Сводка по стоимости</h2>
+          </div>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>СНП</th>
-                <th>Население</th>
-                <th>ДХ</th>
-                <th>ШПД</th>
-                <th>Проникновение</th>
-                <th>Средняя стоимость дома</th>
-                <th>Средняя стоимость за кв.м</th>
-                <th>Конкуренты</th>
+                <th>Мин. кв.м</th>
+                <th>Макс. кв.м</th>
+                <th>Средняя кв.м</th>
+                <th>Расчетная цена дома</th>
+                <th>Примеры</th>
               </tr>
             </thead>
-            <tbody id="summaryTable"></tbody>
+            <tbody id="housingTable"></tbody>
           </table>
         </div>
       </section>
 
-      <section class="gallery-section">
-        <div class="section-title">
-          <h2>Фото</h2>
-          <select id="galleryFilter" aria-label="Фильтр фото по населенному пункту"></select>
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Телеком-инфраструктура</p>
+            <h2>Сеть, технологии и потенциал</h2>
+          </div>
         </div>
-        <div id="gallery" class="gallery"></div>
+        <div id="telecomGrid" class="telecom-grid"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Конкуренты и инфраструктура</p>
+            <h2>Что нужно видеть маркетингу</h2>
+          </div>
+        </div>
+        <div class="two-columns">
+          <article class="panel">
+            <h3>Инфраструктура</h3>
+            <div id="infrastructureList" class="todo-list"></div>
+          </article>
+          <article class="panel">
+            <h3>Конкуренты</h3>
+            <div id="competitorList" class="todo-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="photos" class="section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Фотографии</p>
+            <h2>Фото из Excel</h2>
+          </div>
+          <select id="photoSettlementFilter" aria-label="Фильтр фото"></select>
+        </div>
+        <div id="photoGallery" class="photo-gallery"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Источники</p>
+            <h2>Таблица источников</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Источник</th>
+                <th>Ссылка</th>
+                <th>Дата</th>
+                <th>Комментарий</th>
+                <th>Кто добавил</th>
+              </tr>
+            </thead>
+            <tbody id="sourcesTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="add" class="section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Совместное наполнение</p>
+            <h2>Добавить информацию</h2>
+          </div>
+        </div>
+        <form id="updateForm" class="form-panel">
+          <input type="hidden" id="editId">
+          <label>Город<input id="formCity" name="city" value="Алатау"></label>
+          <label>Населенный пункт<select id="formSettlement" name="settlement"></select></label>
+          <label>Раздел<select id="formSection" name="section">
+            <option>Общее</option>
+            <option>Инфраструктура</option>
+            <option>Телеком</option>
+            <option>Конкуренты</option>
+            <option>Жилье</option>
+            <option>Источники</option>
+          </select></label>
+          <label class="wide">Текст информации<textarea id="formText" rows="5" required></textarea></label>
+          <label>Ссылка на источник<input id="formSource" type="url" placeholder="https://"></label>
+          <label>Дата<input id="formDate" type="date"></label>
+          <label>Автор<input id="formAuthor" placeholder="ФИО или подразделение"></label>
+          <label>Фото или файл<input id="formFile" type="file" accept="image/*,.pdf,.doc,.docx,.xlsx"></label>
+          <div class="form-actions">
+            <button type="submit">Сохранить</button>
+            <button id="resetForm" type="button" class="secondary-button">Очистить</button>
+            <span id="formStatus" aria-live="polite"></span>
+          </div>
+        </form>
+
+        <div class="section-head compact">
+          <div>
+            <p class="eyebrow">Редактирование</p>
+            <h2>Добавленные сотрудниками сведения</h2>
+          </div>
+        </div>
+        <div id="updatesList" class="updates-list"></div>
       </section>
     </main>
 
     <dialog id="photoDialog">
       <button id="closeDialog" type="button" class="dialog-close">Закрыть</button>
-      <img id="dialogImage" alt="">
+      <img id="dialogImage" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==">
       <p id="dialogCaption"></p>
     </dialog>
 
-    <script src="app-data.js"></script>
+    <script src="static-data.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

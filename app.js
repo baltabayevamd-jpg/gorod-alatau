@@ -1,242 +1,380 @@
-(function () {
-  const data = window.ALATAU_DATA;
-  const state = {
-    query: "",
-    selected: data.places[0],
-    galleryPlace: "all",
-  };
+const state = {
+  cities: [],
+  city: null,
+  settlements: [],
+  photos: [],
+  sources: [],
+  updates: []
+};
 
-  const el = {
-    dataDate: document.getElementById("dataDate"),
-    placeCount: document.getElementById("placeCount"),
-    photoCount: document.getElementById("photoCount"),
-    totalPopulation: document.getElementById("totalPopulation"),
-    totalHouseholds: document.getElementById("totalHouseholds"),
-    avgHouse: document.getElementById("avgHouse"),
-    avgSqm: document.getElementById("avgSqm"),
-    broadbandPenetration: document.getElementById("broadbandPenetration"),
-    searchInput: document.getElementById("searchInput"),
-    clearSearch: document.getElementById("clearSearch"),
-    placeList: document.getElementById("placeList"),
-    selectedDistrict: document.getElementById("selectedDistrict"),
-    selectedName: document.getElementById("selectedName"),
-    dPopulation: document.getElementById("dPopulation"),
-    dHouseholds: document.getElementById("dHouseholds"),
-    dAds: document.getElementById("dAds"),
-    dBroadband: document.getElementById("dBroadband"),
-    dAvgHouse: document.getElementById("dAvgHouse"),
-    dAvgSqm: document.getElementById("dAvgSqm"),
-    dFixed: document.getElementById("dFixed"),
-    dTv: document.getElementById("dTv"),
-    dFms: document.getElementById("dFms"),
-    dAccounts: document.getElementById("dAccounts"),
-    dCompetitors: document.getElementById("dCompetitors"),
-    dComment: document.getElementById("dComment"),
-    summaryTable: document.getElementById("summaryTable"),
-    visibleCount: document.getElementById("visibleCount"),
-    galleryFilter: document.getElementById("galleryFilter"),
-    gallery: document.getElementById("gallery"),
-    photoDialog: document.getElementById("photoDialog"),
-    closeDialog: document.getElementById("closeDialog"),
-    dialogImage: document.getElementById("dialogImage"),
-    dialogCaption: document.getElementById("dialogCaption"),
-  };
+const $ = (selector) => document.querySelector(selector);
+const fmt = new Intl.NumberFormat("ru-RU");
+const money = (value) => Number.isFinite(value) ? `${fmt.format(value)} ₸` : "нет данных";
+const num = (value) => Number.isFinite(value) ? fmt.format(value) : "нет данных";
 
-  function formatNumber(value) {
-    if (value === null || value === undefined || value === "") return "нет данных";
-    return new Intl.NumberFormat("ru-RU").format(value);
-  }
+async function api(path, options = {}) {
+  if (window.STATIC_DATA) return staticApi(path, options);
+  const response = await fetch(path, {
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    ...options
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Ошибка запроса");
+  return data;
+}
 
-  function formatCurrency(value) {
-    if (value === null || value === undefined || value === "") return "нет данных";
-    return `${formatNumber(value)} тг`;
-  }
-
-  function formatPercent(value) {
-    if (value === null || value === undefined || value === "") return "нет данных";
-    return `${String(value).replace(".", ",")}%`;
-  }
-
-  function normalize(text) {
-    return String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
-  }
-
-  function priority(place) {
-    const population = place.population || 0;
-    const penetration = place.penetration ?? 100;
-    if (population >= 3000 && penetration < 45) return ["высокий", "high"];
-    if (population >= 1000 && penetration < 65) return ["средний", "medium"];
-    return ["низкий", "low"];
-  }
-
-  function filteredPlaces() {
-    const query = normalize(state.query);
-    return data.places.filter((place) => {
-      if (!query) return true;
-      return [place.name, place.district, place.comment, place.competitorNames]
-        .map(normalize)
-        .some((value) => value.includes(query));
+function staticApi(path, options = {}) {
+  const localUpdates = JSON.parse(localStorage.getItem("cityPassportUpdates") || "[]");
+  const method = options.method || "GET";
+  if (method === "GET" && path === "/api/cities") return Promise.resolve(window.STATIC_DATA.cities);
+  if (method === "GET" && path === "/api/cities/alatau") {
+    return Promise.resolve({
+      ...window.STATIC_DATA.payloads.alatau,
+      updates: localUpdates
     });
   }
-
-  function setTotals() {
-    el.dataDate.textContent = data.totals.date;
-    el.placeCount.textContent = formatNumber(data.places.length);
-    el.photoCount.textContent = formatNumber(data.totals.photos);
-    el.totalPopulation.textContent = formatNumber(data.totals.population);
-    el.totalHouseholds.textContent = formatNumber(data.totals.households);
-    el.avgHouse.textContent = formatCurrency(data.totals.avgHouse);
-    el.avgSqm.textContent = formatCurrency(data.totals.avgSqm);
-    el.broadbandPenetration.textContent = formatPercent(data.totals.penetration);
+  if (method === "POST" && path === "/api/updates") {
+    const body = JSON.parse(options.body || "{}");
+    const id = Date.now();
+    const update = {
+      id,
+      city_id: 1,
+      settlement_id: null,
+      settlement_name: body.settlement || "",
+      section: body.section || "Общее",
+      text: body.text || "",
+      source_url: body.source_url || "",
+      date: body.date || "",
+      author: body.author || "",
+      attachment_path: "",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+    localStorage.setItem("cityPassportUpdates", JSON.stringify([update, ...localUpdates]));
+    return Promise.resolve({ ok: true, id });
   }
-
-  function renderPlaceList() {
-    const places = filteredPlaces();
-    el.placeList.innerHTML = "";
-
-    places.forEach((place) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = `place-button${place.name === state.selected?.name ? " is-active" : ""}`;
-      button.innerHTML = `
-        <span>
-          <strong>${place.name}</strong><br>
-          <span>${place.district || "нет данных"}</span>
-        </span>
-        <span>${formatNumber(place.population)}</span>
-      `;
-      button.addEventListener("click", () => {
-        state.selected = place;
-        render();
-      });
-      el.placeList.appendChild(button);
-    });
-
-    if (!places.includes(state.selected) && places.length) {
-      state.selected = places[0];
-    }
+  if (method === "PUT" && path.startsWith("/api/updates/")) {
+    const id = Number(path.split("/").pop());
+    const body = JSON.parse(options.body || "{}");
+    const next = localUpdates.map((item) => item.id === id ? {
+      ...item,
+      section: body.section || "Общее",
+      text: body.text || "",
+      source_url: body.source_url || "",
+      date: body.date || "",
+      author: body.author || "",
+      updated_at: new Date().toISOString()
+    } : item);
+    localStorage.setItem("cityPassportUpdates", JSON.stringify(next));
+    return Promise.resolve({ ok: true });
   }
+  return Promise.reject(new Error("Статическая версия не поддерживает этот запрос"));
+}
 
-  function renderDetail() {
-    const place = state.selected || data.places[0];
-    const competitorText = place.competitorNames || place.competitors || "нет данных";
-    el.selectedDistrict.textContent = place.district || "Алматинская область";
-    el.selectedName.textContent = place.name;
-    el.dPopulation.textContent = formatNumber(place.population);
-    el.dHouseholds.textContent = formatNumber(place.households);
-    el.dAds.textContent = formatNumber(place.ads);
-    el.dBroadband.textContent = formatNumber(place.broadband);
-    el.dAvgHouse.textContent = formatCurrency(place.avgHouse);
-    el.dAvgSqm.textContent = formatCurrency(place.avgSqm);
-    el.dFixed.textContent = formatNumber(place.fixedB2C);
-    el.dTv.textContent = formatNumber(place.tv);
-    el.dFms.textContent = formatNumber(place.fms);
-    el.dAccounts.textContent = formatNumber(place.accounts);
-    el.dCompetitors.textContent = competitorText;
-    el.dComment.textContent = place.comment || "нет данных";
-  }
-
-  function renderTable() {
-    const places = filteredPlaces();
-    el.visibleCount.textContent = `${formatNumber(places.length)} строк`;
-    el.summaryTable.innerHTML = "";
-
-    places.forEach((place) => {
-      const [label, level] = priority(place);
-      const row = document.createElement("tr");
-      row.innerHTML = `
-        <td><strong>${place.name}</strong><br><span>${place.district || ""}</span></td>
-        <td class="num">${formatNumber(place.population)}</td>
-        <td class="num">${formatNumber(place.households)}</td>
-        <td class="num">${formatNumber(place.broadband)}</td>
-        <td class="num"><span class="signal ${level}">${formatPercent(place.penetration)}</span></td>
-        <td class="num">${formatCurrency(place.avgHouse)}</td>
-        <td class="num">${formatCurrency(place.avgSqm)}</td>
-        <td>${place.competitors || "нет данных"}</td>
-      `;
-      row.addEventListener("click", () => {
-        state.selected = place;
-        render();
-        document.querySelector(".detail").scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-      el.summaryTable.appendChild(row);
-    });
-  }
-
-  function renderGalleryFilter() {
-    const current = el.galleryFilter.value || state.galleryPlace;
-    const placesWithPhotos = Array.from(new Set(data.gallery.map((item) => item.place))).sort((a, b) =>
-      a.localeCompare(b, "ru")
+async function init() {
+  try {
+    state.cities = await api("/api/cities");
+    renderCities();
+    await loadCity("alatau");
+    bindEvents();
+  } catch (error) {
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      `<div class="panel" style="margin:16px auto;width:min(900px,calc(100% - 32px));padding:18px">` +
+      `<strong>Нужно запустить импорт Excel.</strong><p>${error.message}</p></div>`
     );
-    el.galleryFilter.innerHTML = `<option value="all">Все фото</option>`;
-    placesWithPhotos.forEach((place) => {
-      const option = document.createElement("option");
-      option.value = place;
-      option.textContent = place;
-      el.galleryFilter.appendChild(option);
+  }
+}
+
+async function loadCity(slug) {
+  const payload = await api(`/api/cities/${encodeURIComponent(slug)}`);
+  state.city = payload.city;
+  state.settlements = payload.settlements;
+  state.photos = payload.photos;
+  state.sources = payload.sources;
+  state.updates = payload.updates;
+  renderCity(payload);
+}
+
+function bindEvents() {
+  $("#citySearch").addEventListener("input", renderCities);
+  $("#openCity").addEventListener("click", () => {
+    const query = $("#citySearch").value.trim().toLowerCase();
+    const city = state.cities.find((item) => item.name.toLowerCase().includes(query)) || state.cities[0];
+    if (city) location.hash = "city";
+  });
+  ["settlementFilter", "populationFilter", "priceFilter", "photoFilter", "sectionFilter"].forEach((id) => {
+    $(`#${id}`).addEventListener("input", renderSettlements);
+  });
+  $("#photoSettlementFilter").addEventListener("input", renderPhotos);
+  $("#updateForm").addEventListener("submit", submitUpdate);
+  $("#resetForm").addEventListener("click", resetForm);
+  $("#closeDialog").addEventListener("click", () => $("#photoDialog").close());
+}
+
+function renderCities() {
+  const query = ($("#citySearch")?.value || "").trim().toLowerCase();
+  const cities = state.cities.filter((city) => city.name.toLowerCase().includes(query));
+  $("#cityList").innerHTML = cities.map((city) => `
+    <article class="city-card">
+      <div>
+        <strong>${city.name}</strong>
+        <span>${city.region || ""} · ${city.status || ""}</span>
+      </div>
+      <a class="secondary-button" href="#city">Открыть</a>
+    </article>
+  `).join("");
+}
+
+function renderCity(payload) {
+  const { city, totals } = payload;
+  $("#dataDate").textContent = city.data_date ? `Данные на ${city.data_date}` : "Данные из Excel";
+  $("#cityTitle").textContent = `Паспорт города ${city.name}`;
+  $("#totalPopulation").textContent = num(totals.population);
+  $("#totalHouseholds").textContent = num(totals.households);
+  $("#totalSettlements").textContent = num(totals.settlements);
+  $("#totalPhotos").textContent = num(totals.photos);
+  $("#avgHouse").textContent = money(totals.avgHouse);
+  $("#avgSqm").textContent = money(totals.avgSqm);
+  $("#analyticalNote").textContent = city.analytical_note || "Данные нужно дополнить.";
+  $("#generalName").textContent = city.name;
+  $("#generalRegion").textContent = city.region || "Данные нужно дополнить";
+  $("#generalStatus").textContent = city.status || "Данные нужно дополнить";
+  $("#generalDescription").textContent = city.description || "Данные нужно дополнить";
+
+  renderFilterOptions();
+  renderSettlements();
+  renderHousing();
+  renderTelecom();
+  renderInfrastructure();
+  renderCompetitors();
+  renderPhotos();
+  renderSources();
+  renderUpdates();
+}
+
+function renderFilterOptions() {
+  const options = [`<option value="">Все СНП</option>`].concat(
+    state.settlements.map((item) => `<option>${item.name}</option>`)
+  ).join("");
+  $("#settlementFilter").innerHTML = options;
+  $("#photoSettlementFilter").innerHTML = options;
+  $("#formSettlement").innerHTML = [`<option value="">Без привязки</option>`].concat(
+    state.settlements.map((item) => `<option>${item.name}</option>`)
+  ).join("");
+}
+
+function filteredSettlements() {
+  const settlement = $("#settlementFilter").value;
+  const minPopulation = Number($("#populationFilter").value || 0);
+  const maxPrice = Number($("#priceFilter").value || 0);
+  const onlyPhotos = $("#photoFilter").checked;
+  const section = $("#sectionFilter").value;
+  return state.settlements.filter((item) => {
+    const hasPhoto = state.photos.some((photo) => photo.settlement_id === item.id);
+    if (settlement && item.name !== settlement) return false;
+    if (minPopulation && (item.population || 0) < minPopulation) return false;
+    if (maxPrice && (item.avg_sqm_price || 0) > maxPrice) return false;
+    if (onlyPhotos && !hasPhoto) return false;
+    if (section === "Телеком" && !item.broadband_b2c && !item.fttx && !item.xdsl) return false;
+    if (section === "Конкуренты" && !item.provider_names) return false;
+    if (section === "Жилье" && !item.avg_sqm_price) return false;
+    return true;
+  });
+}
+
+function renderSettlements() {
+  const settlements = filteredSettlements();
+  $("#visibleRows").textContent = `${settlements.length} строк`;
+  $("#settlementCards").innerHTML = settlements.map((item) => {
+    const photo = state.photos.find((entry) => entry.settlement_id === item.id);
+    return `
+      <article class="settlement-card">
+        ${photo ? `<img src="${photo.src}" alt="${item.name}">` : `<div style="aspect-ratio:16/9;background:#eef3f5;display:grid;place-items:center;color:#5d6b78">Фото нужно добавить</div>`}
+        <div class="settlement-card-body">
+          <h3>${item.name}</h3>
+          <div class="metric-pairs">
+            <div><span>Население</span><strong>${num(item.population)}</strong></div>
+            <div><span>Домохозяйства</span><strong>${num(item.households)}</strong></div>
+            <div><span>Мин. кв.м</span><strong>${money(item.min_sqm_price)}</strong></div>
+            <div><span>Макс. кв.м</span><strong>${money(item.max_sqm_price)}</strong></div>
+          </div>
+          <p>${item.comment || "Краткий комментарий нужно дополнить."}</p>
+          <div class="tags">
+            <span class="tag ${photo ? "good" : "warn"}">${photo ? "есть фото" : "нет фото"}</span>
+            <span class="tag">ШПД: ${num(item.broadband_b2c)}</span>
+            <span class="tag">Конкуренты: ${item.provider_count || "нет данных"}</span>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function renderHousing() {
+  $("#housingTable").innerHTML = state.settlements.map((item) => `
+    <tr>
+      <td>${item.name}</td>
+      <td>${money(item.min_sqm_price)}</td>
+      <td>${money(item.max_sqm_price)}</td>
+      <td>${money(item.avg_sqm_price)}</td>
+      <td>${money(item.avg_house_price)}</td>
+      <td>${item.examples || "Примеры домов нужно дополнить"}</td>
+    </tr>
+  `).join("");
+}
+
+function renderTelecom() {
+  $("#telecomGrid").innerHTML = state.settlements.map((item) => `
+    <article class="telecom-card">
+      <h3>${item.name}</h3>
+      <div class="metric-pairs">
+        <div><span>ШПД</span><strong>${num(item.broadband_b2c)}</strong></div>
+        <div><span>FTTx</span><strong>${num(item.fttx)}</strong></div>
+        <div><span>xDSL</span><strong>${num(item.xdsl)}</strong></div>
+        <div><span>ТВ</span><strong>${num(item.tv_b2c)}</strong></div>
+      </div>
+      <p><strong>Сеть Казахтелекома:</strong> ${item.has_kazakhtelecom || "Данные нужно дополнить"}</p>
+      <p><strong>LTE/FWA:</strong> ${item.has_lte || "Данные нужно дополнить"} / ${item.has_fwa || "Данные нужно дополнить"}</p>
+      <p><strong>Потенциал:</strong> ${item.potential || "Данные нужно дополнить"}</p>
+    </article>
+  `).join("");
+}
+
+function renderInfrastructure() {
+  const fields = [
+    ["Школы", "Данные нужно дополнить"],
+    ["Детские сады", "Данные нужно дополнить"],
+    ["Медицина", "Данные нужно дополнить"],
+    ["Дороги", "Данные нужно дополнить"],
+    ["Транспорт", "Данные нужно дополнить"],
+    ["Социальные объекты", "Данные нужно дополнить"],
+    ["Коммерческие объекты", "Данные нужно дополнить"]
+  ];
+  $("#infrastructureList").innerHTML = fields.map(([name, value]) => `
+    <div class="todo-item"><strong>${name}</strong><span>${value}</span></div>
+  `).join("");
+}
+
+function renderCompetitors() {
+  $("#competitorList").innerHTML = state.settlements.map((item) => `
+    <div class="todo-item">
+      <strong>${item.name}</strong>
+      <span>${item.provider_names || "Данные нужно дополнить"}</span>
+    </div>
+  `).join("");
+}
+
+function renderPhotos() {
+  const settlement = $("#photoSettlementFilter").value;
+  const photos = settlement
+    ? state.photos.filter((photo) => photo.settlement_name === settlement)
+    : state.photos;
+  $("#photoGallery").innerHTML = photos.map((photo) => `
+    <button class="photo-card" type="button" data-src="${photo.src}" data-caption="${photo.caption || photo.settlement_name || ""}">
+      <img src="${photo.src}" alt="${photo.caption || photo.settlement_name || "Фото"}">
+      <span>${photo.caption || photo.settlement_name || "Фото"}</span>
+    </button>
+  `).join("");
+  document.querySelectorAll(".photo-card").forEach((button) => {
+    button.addEventListener("click", () => {
+      $("#dialogImage").src = button.dataset.src;
+      $("#dialogCaption").textContent = button.dataset.caption;
+      $("#photoDialog").showModal();
     });
-    el.galleryFilter.value = placesWithPhotos.includes(current) ? current : "all";
-  }
+  });
+}
 
-  function renderGallery() {
-    const items =
-      state.galleryPlace === "all"
-        ? data.gallery
-        : data.gallery.filter((item) => item.place === state.galleryPlace);
-    el.gallery.innerHTML = "";
+function renderSources() {
+  $("#sourcesTable").innerHTML = state.sources.map((source) => `
+    <tr>
+      <td>${source.name || "-"}</td>
+      <td>${source.url ? `<a href="${source.url}" target="_blank" rel="noreferrer">${source.url}</a>` : "-"}</td>
+      <td>${source.date || "-"}</td>
+      <td>${source.comment || "-"}</td>
+      <td>${source.author || "-"}</td>
+    </tr>
+  `).join("");
+}
 
-    items.forEach((item) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "photo-card";
-      button.innerHTML = `<img src="${item.src}" alt="${item.caption}" loading="lazy"><span>${item.caption}</span>`;
-      button.addEventListener("click", () => {
-        el.dialogImage.src = item.src;
-        el.dialogImage.alt = item.caption;
-        el.dialogCaption.textContent = item.caption;
-        el.photoDialog.showModal();
-      });
-      el.gallery.appendChild(button);
+function renderUpdates() {
+  $("#updatesList").innerHTML = state.updates.length ? state.updates.map((item) => `
+    <article class="update-card">
+      <header>
+        <div>
+          <strong>${item.section || "Общее"} · ${item.settlement_name || state.city.name}</strong>
+          <span class="tag">${item.author || "Автор не указан"}</span>
+        </div>
+        <button type="button" class="secondary-button" data-edit="${item.id}">Редактировать</button>
+      </header>
+      <p>${item.text || ""}</p>
+      ${item.source_url ? `<a href="${item.source_url}" target="_blank" rel="noreferrer">${item.source_url}</a>` : ""}
+    </article>
+  `).join("") : `<div class="panel"><p>Пока нет ручных дополнений. Добавьте первую запись через форму.</p></div>`;
+
+  document.querySelectorAll("[data-edit]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const update = state.updates.find((item) => item.id === Number(button.dataset.edit));
+      if (!update) return;
+      $("#editId").value = update.id;
+      $("#formSettlement").value = update.settlement_name || "";
+      $("#formSection").value = update.section || "Общее";
+      $("#formText").value = update.text || "";
+      $("#formSource").value = update.source_url || "";
+      $("#formDate").value = update.date || "";
+      $("#formAuthor").value = update.author || "";
+      location.hash = "add";
     });
+  });
+}
+
+async function submitUpdate(event) {
+  event.preventDefault();
+  $("#formStatus").textContent = "Сохраняю...";
+  const file = $("#formFile").files[0];
+  const payload = {
+    city: $("#formCity").value,
+    settlement: $("#formSettlement").value,
+    section: $("#formSection").value,
+    text: $("#formText").value,
+    source_url: $("#formSource").value,
+    date: $("#formDate").value,
+    author: $("#formAuthor").value
+  };
+  if (file) {
+    payload.fileName = file.name;
+    payload.fileData = await fileToDataUrl(file);
   }
-
-  function render() {
-    renderPlaceList();
-    renderDetail();
-    renderTable();
-    renderGallery();
+  const editId = $("#editId").value;
+  if (editId) {
+    await api(`/api/updates/${editId}`, { method: "PUT", body: JSON.stringify(payload) });
+  } else {
+    await api("/api/updates", { method: "POST", body: JSON.stringify(payload) });
   }
+  $("#formStatus").textContent = "Сохранено";
+  resetForm(false);
+  await loadCity("alatau");
+}
 
-  el.searchInput.addEventListener("input", (event) => {
-    state.query = event.target.value;
-    render();
+function resetForm(clearStatus = true) {
+  $("#editId").value = "";
+  $("#formSettlement").value = "";
+  $("#formSection").value = "Общее";
+  $("#formText").value = "";
+  $("#formSource").value = "";
+  $("#formDate").value = "";
+  $("#formAuthor").value = "";
+  $("#formFile").value = "";
+  if (clearStatus) $("#formStatus").textContent = "";
+}
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
   });
+}
 
-  el.clearSearch.addEventListener("click", () => {
-    state.query = "";
-    el.searchInput.value = "";
-    state.galleryPlace = "all";
-    el.galleryFilter.value = "all";
-    state.selected = data.places[0];
-    render();
-  });
-
-  el.galleryFilter.addEventListener("change", (event) => {
-    state.galleryPlace = event.target.value;
-    renderGallery();
-  });
-
-  el.closeDialog.addEventListener("click", () => {
-    el.photoDialog.close();
-  });
-
-  el.photoDialog.addEventListener("click", (event) => {
-    if (event.target === el.photoDialog) {
-      el.photoDialog.close();
-    }
-  });
-
-  setTotals();
-  renderGalleryFilter();
-  render();
-})();
+init();
